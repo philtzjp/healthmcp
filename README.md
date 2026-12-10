@@ -1,71 +1,76 @@
 # healthmcp
 
-Oura Ring API v2 から睡眠、レディネス、活動量、心拍、ストレス、ワークアウトなどのデータを取得できる、個人向けセルフホスト型リモート MCP サーバーです。
+[English](README.md) | [日本語](README.ja.md)
 
-Oura の OAuth 2.0 認証をそのまま MCP の OAuth 2.1 認可フローに組み込んでいるため、外部の認証ゲートウェイを追加しなくても、指定した自分の Oura アカウントだけにアクセスを限定できます。Cloudflare Workers と Vercel の両方のデプロイテンプレートを同梱しています。
+A self-hosted remote [Model Context Protocol (MCP)](https://modelcontextprotocol.io) server for the **Oura Ring API v2**. Query your sleep, readiness, activity, heart rate, stress, resilience, SpO2, workouts, guided sessions, and tags directly from Claude (web, mobile, desktop, Claude Code) or any MCP client that supports Streamable HTTP and OAuth 2.1.
 
-## 特徴
+Oura OAuth 2.0 is built directly into the MCP OAuth 2.1 authorization flow, so you can lock your personal deployment down to your own Oura account without an external Zero Trust gateway. Ready-to-deploy templates are included for both **Cloudflare Workers** and **Vercel**.
 
-- Streamable HTTP に対応し、Claude の Web 版、モバイル版、Desktop 版、Claude Code などから直接接続できます。
-- OAuth 2.1 と PKCE、Dynamic Client Registration に対応しています。
-- `ALLOWED_OURA_EMAIL` または `ALLOWED_OURA_USER_ID` で所有者アカウントを厳密に制限します。
-- Oura のアクセストークンが期限切れになった場合、リフレッシュトークンを使って自動で更新します。
-- 共通ロジックを `packages/core` に集約し、デプロイ先ごとの差分を `apps/cloudflare` と `apps/vercel` に分離しています。
+## Features
 
-## 構成
+- **Remote Streamable HTTP MCP**: Works on Claude.ai (web & mobile), Claude Desktop, Claude Code, and other MCP clients.
+- **Built-in OAuth 2.1 + PKCE + Dynamic Client Registration**: Zero extra auth proxy required.
+- **Owner-only access control**: Restricts access to a single Oura account via `ALLOWED_OURA_EMAIL` or `ALLOWED_OURA_USER_ID`.
+- **Automatic Oura token refresh**: Automatically refreshes expired Oura access tokens with in-flight deduplication.
+- **Multi-platform templates**: Shared core in `packages/core`, thin deployable adapters in `apps/cloudflare` (Cloudflare Workers + KV) and `apps/vercel` (Vercel Functions + Upstash Redis).
+
+## Repository Structure
 
 ```text
 .
 ├── apps/
-│   ├── cloudflare/   Cloudflare Workers と KV を使うテンプレート
-│   └── vercel/       Vercel Functions と Upstash Redis を使うテンプレート
+│   ├── cloudflare/   Cloudflare Workers + KV template
+│   └── vercel/       Vercel Functions + Upstash Redis template
 └── packages/
-    ├── core/         Oura API v2 クライアント、OAuth 2.1 サーバー、MCP ツール本体
-    └── tsconfig/     共有 TypeScript 設定
+    ├── core/         Oura API v2 client, OAuth 2.1 server, and MCP tools
+    └── tsconfig/     Shared TypeScript configuration
 ```
 
-## 提供する MCP ツール
+## Available MCP Tools
 
-| ツール名               | 内容                                                                           |
-| ---------------------- | ------------------------------------------------------------------------------ |
-| `get_health_summary`   | 指定期間の睡眠、レディネス、活動量、ストレス、レジリエンスをまとめて取得します |
-| `get_personal_info`    | 年齢、身長、体重、メールアドレスなどのプロフィールを取得します                 |
-| `get_daily_sleep`      | 日次の睡眠スコアと内訳を取得します                                             |
-| `get_sleep_details`    | 睡眠ステージ、就寝時刻、HRV、心拍、呼吸数などの詳細を取得します                |
-| `get_daily_readiness`  | 日次のレディネススコアと回復指標を取得します                                   |
-| `get_daily_activity`   | 日次の活動量スコア、歩数、消費カロリーを取得します                             |
-| `get_daily_stress`     | 日中のストレスと回復時間を取得します                                           |
-| `get_daily_resilience` | 日次のレジリエンス指標を取得します                                             |
-| `get_daily_spo2`       | 日次の血中酸素飽和度を取得します                                               |
-| `get_heart_rate`       | 指定した日時の範囲の時系列心拍数を取得します                                   |
-| `get_workouts`         | ワークアウト履歴を取得します                                                   |
-| `get_sessions`         | 瞑想や呼吸セッションの履歴を取得します                                         |
-| `get_tags`             | ユーザーが記録したタグを取得します                                             |
+All tools are read-only.
 
-## 1. Oura Developer Console でアプリを登録する
+| Tool                   | Description                                                                                                |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `get_health_summary`   | Combined summary of daily sleep, readiness, activity, stress, and resilience (defaults to the last 7 days) |
+| `get_personal_info`    | User profile (age, weight, height, biological sex, email)                                                  |
+| `get_daily_sleep`      | Daily sleep scores and contributors                                                                        |
+| `get_sleep_details`    | Detailed sleep sessions (stages, bedtime, HRV, heart rate, breathing rate)                                 |
+| `get_daily_readiness`  | Daily readiness scores, temperature deviation, and recovery contributors                                   |
+| `get_daily_activity`   | Daily activity scores, steps, calories, and movement metrics                                               |
+| `get_daily_stress`     | Daily daytime stress and recovery minutes                                                                  |
+| `get_daily_resilience` | Daily resilience levels and contributors                                                                   |
+| `get_daily_spo2`       | Daily blood oxygen saturation (SpO2) averages                                                              |
+| `get_heart_rate`       | Time-series heart rate measurements within an ISO 8601 datetime range                                      |
+| `get_workouts`         | Recorded workout sessions                                                                                  |
+| `get_sessions`         | Meditation, breathing, and rest sessions                                                                   |
+| `get_tags`             | User-added enhanced tags and annotations                                                                   |
 
-1. [Oura Developer Portal](https://cloud.ouraring.com/oauth/applications) を開き、新しい OAuth アプリケーションを作成します。
-2. Redirect URI にデプロイ先のコールバック URL を登録します。
-   - 本番環境の例: `https://<あなたのドメイン>/oauth/callback`
-   - ローカル開発用: `http://localhost:8787/oauth/callback`
-3. 発行された `Client ID` と `Client Secret` を控えておきます。
+## 1. Register an Oura Developer Application
 
-## 2. Cloudflare Workers へデプロイする
+1. Open the [Oura Developer Portal](https://cloud.ouraring.com/oauth/applications) and create a new OAuth application.
+2. Add your deployment's callback URL to **Redirect URIs**:
+   - Production: `https://<your-domain>/oauth/callback`
+   - Local development (optional): `http://localhost:8787/oauth/callback`
+3. Enable all scopes you plan to read (mark **Email** and **Personal** as Required so owner verification always succeeds).
+4. Save the generated **Client ID** and **Client Secret**.
 
-1. 依存関係をインストールします。
+## 2. Deploy to Cloudflare Workers
+
+1. Install dependencies:
 
    ```sh
-   vp install
+   pnpm install
    ```
 
-2. OAuth 状態とトークンを保存する KV Namespace を作成します。
+2. Create a KV Namespace for OAuth state and tokens:
 
    ```sh
    pnpm --filter @philtz/cloudflare exec wrangler kv namespace create OAUTH_KV
    ```
 
-3. 出力された `id` を `apps/cloudflare/wrangler.jsonc` の `kv_namespaces` に設定します。
-4. 必要なシークレットを Worker に登録します。
+3. Set the returned `id` in `apps/cloudflare/wrangler.jsonc` under `kv_namespaces`.
+4. Configure Worker secrets:
 
    ```sh
    pnpm --filter @philtz/cloudflare exec wrangler secret put OURA_CLIENT_ID
@@ -73,50 +78,54 @@ Oura の OAuth 2.0 認証をそのまま MCP の OAuth 2.1 認可フローに組
    pnpm --filter @philtz/cloudflare exec wrangler secret put ALLOWED_OURA_EMAIL
    ```
 
-   メールアドレスの代わりに Oura のユーザー ID で制限する場合は、`ALLOWED_OURA_USER_ID` を設定します。独自ドメインを使う場合は必要に応じて `BASE_URL` も設定します。
+   You can use `ALLOWED_OURA_USER_ID` instead of (or in addition to) `ALLOWED_OURA_EMAIL`. Set `BASE_URL` if you serve the Worker behind a custom domain or proxy.
 
-5. デプロイします。
+5. Deploy:
 
    ```sh
    pnpm --filter @philtz/cloudflare run deploy
    ```
 
-### ローカルで動かす
+### Local Development
 
-`apps/cloudflare/.dev.vars.example` を `apps/cloudflare/.dev.vars` にコピーして値を埋め、次を実行します。
+Copy `apps/cloudflare/.dev.vars.example` to `apps/cloudflare/.dev.vars`, fill in your values, and run:
 
 ```sh
 pnpm --filter @philtz/cloudflare run dev
 ```
 
-## 3. Vercel へデプロイする
+## 3. Deploy to Vercel
 
-Vercel 版はトークンと OAuth 状態の保存に Upstash Redis の REST API を使います。
+The Vercel template stores OAuth state and tokens using the Upstash Redis REST API.
 
-1. Vercel のプロジェクト設定で Root Directory を `apps/vercel` に指定します。
-2. Marketplace から Upstash Redis を追加するか、既存の Upstash Redis の `UPSTASH_REDIS_REST_URL` と `UPSTASH_REDIS_REST_TOKEN` を用意します。
-3. `apps/vercel/env.example` を参考に、Vercel の Environment Variables へ次を設定します。
+1. Import this repository in Vercel and set the **Root Directory** to `apps/vercel`.
+2. Add Upstash Redis from the Vercel Marketplace (or provide your own `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`).
+3. Configure Environment Variables (see `apps/vercel/env.example`):
    - `OURA_CLIENT_ID`
    - `OURA_CLIENT_SECRET`
-   - `ALLOWED_OURA_EMAIL` または `ALLOWED_OURA_USER_ID`
+   - `ALLOWED_OURA_EMAIL` (or `ALLOWED_OURA_USER_ID`)
    - `UPSTASH_REDIS_REST_URL`
    - `UPSTASH_REDIS_REST_TOKEN`
-4. デプロイ後、発行された URL の `/oauth/callback` を Oura Developer Console の Redirect URI に登録します。
+4. After deploying, add `https://<your-vercel-domain>/oauth/callback` to your Oura application's Redirect URIs.
 
-## 4. Claude などの MCP クライアントから接続する
+## 4. Connect from Claude or Any MCP Client
 
-コネクター設定に次の URL を追加します。
+Add the following URL as a custom connector (keep OAuth + Dynamic Client Registration enabled):
 
 ```text
-https://<あなたのドメイン>/mcp
+https://<your-domain>/mcp
 ```
 
-接続すると OAuth 2.1 の認可フローが自動で始まり、Oura のログイン画面へ遷移します。`ALLOWED_OURA_EMAIL` または `ALLOWED_OURA_USER_ID` に一致するアカウントで許可すると接続が完了します。
+When connecting, the MCP client automatically runs OAuth 2.1 discovery and redirects you to Oura's login screen. Only the account matching `ALLOWED_OURA_EMAIL` / `ALLOWED_OURA_USER_ID` is granted access.
 
-## 開発と検証
+## Development & Verification
 
 ```sh
 vp install
 pnpm test
 vp run verify
 ```
+
+## License
+
+[MIT](LICENSE) © Arata Ouchi
