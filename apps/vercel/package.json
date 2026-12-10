@@ -1,0 +1,14 @@
+{
+  "name": "@philtz/vercel",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test \"api/**/*.test.ts\""
+  },
+  "dependencies": {
+    "@philtz/core": "workspace:*"
+  },
+  "devDependencies": {
+    "@philtz/tsconfig": "workspace:*"
+  }
+}
