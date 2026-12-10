@@ -26,7 +26,7 @@ export class OuraClient {
   constructor(
     oauthConfig: OuraOAuthConfig,
     tokenProvider: OuraTokenProvider,
-    fetchImpl: typeof fetch = fetch,
+    fetchImpl: typeof fetch = (input, init) => fetch(input, init),
     now: () => number = () => Date.now(),
   ) {
     this.oauthConfig = oauthConfig;
@@ -75,7 +75,8 @@ export class OuraClient {
         url.searchParams.set("next_token", nextToken);
       }
 
-      const response = await this.fetchImpl(url.toString(), {
+      const doFetch = this.fetchImpl;
+      const response = await doFetch(url.toString(), {
         headers: { authorization: `Bearer ${accessToken}` },
       });
       if (!response.ok) {

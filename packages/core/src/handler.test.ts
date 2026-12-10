@@ -33,7 +33,14 @@ function createMockOuraFetch(
   const userId = options.userId ?? "oura-user-1";
   const sleepData = options.sleepData ?? [{ id: "sleep-1", day: "2026-12-10", score: 88 }];
 
-  return (async (input: string | URL | Request, init?: RequestInit): Promise<Response> => {
+  return async function mockFetch(
+    this: unknown,
+    input: string | URL | Request,
+    init?: RequestInit,
+  ): Promise<Response> {
+    if (this !== undefined && this !== globalThis) {
+      throw new TypeError("Illegal invocation: function called with incorrect `this` reference");
+    }
     const url =
       typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
 
@@ -75,7 +82,7 @@ function createMockOuraFetch(
     }
 
     return new Response("Not Found", { status: 404 });
-  }) as typeof fetch;
+  } as typeof fetch;
 }
 
 void describe("readConfigFromRecord", async () => {

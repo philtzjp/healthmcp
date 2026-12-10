@@ -6,7 +6,14 @@ import { UpstashRedisStore } from "./upstash-store.ts";
 void describe("UpstashRedisStore", async () => {
   await it("sends GET, SET with EX, and DEL commands over REST", async () => {
     const commands: unknown[] = [];
-    const mockFetch = (async (_input: string | URL | Request, init?: RequestInit) => {
+    const mockFetch = async function (
+      this: unknown,
+      _input: string | URL | Request,
+      init?: RequestInit,
+    ) {
+      if (this !== undefined && this !== globalThis) {
+        throw new TypeError("Illegal invocation: function called with incorrect `this` reference");
+      }
       const rawBody = typeof init?.body === "string" ? init.body : "[]";
       const command = JSON.parse(rawBody) as unknown[];
       commands.push(command);
@@ -14,7 +21,7 @@ void describe("UpstashRedisStore", async () => {
         return new Response(JSON.stringify({ result: "hello" }), { status: 200 });
       }
       return new Response(JSON.stringify({ result: "OK" }), { status: 200 });
-    }) as typeof fetch;
+    } as typeof fetch;
 
     const store = new UpstashRedisStore("https://redis.example.com/", "token-123", mockFetch);
     assert.equal(await store.get("a"), "hello");

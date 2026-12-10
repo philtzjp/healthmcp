@@ -89,7 +89,7 @@ export function createHealthMcpHandler(
   store: StateStore,
   options: HandlerOptions = {},
 ): (request: Request) => Promise<Response> {
-  const fetchImpl = options.fetchImpl ?? fetch;
+  const fetchImpl = options.fetchImpl ?? ((input, init) => fetch(input, init));
   const now = options.now ?? (() => Date.now());
 
   return async (request: Request): Promise<Response> => {
