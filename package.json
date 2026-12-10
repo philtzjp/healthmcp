@@ -1,15 +1,18 @@
 {
   "private": true,
   "scripts": {
+    "dev": "turbo run dev",
+    "postinstall": "[ -n \"$CI\" ] || [ ! -e .git ] || vp run skills || true",
     "prepare": "vp config",
     "skills": "DISABLE_TELEMETRY=1 vp dlx skills add philtzjp/skills -a claude-code -a codex -a cursor -s github -s japanese -s turborepo -s conventions -y",
-    "postinstall": "[ -n \"$CI\" ] || [ ! -e .git ] || vp run skills || true"
+    "test": "turbo run test"
   },
   "devDependencies": {
     "@types/node": "26.6.6",
     "eslint-plugin-no-comments": "1.2.1",
     "fallow": "3.43.2",
     "fallow-type-aware": "3.43.2",
+    "turbo": "^2.11.14",
     "typescript": "7.0.2",
     "vite-plus": "1.7.0"
   },

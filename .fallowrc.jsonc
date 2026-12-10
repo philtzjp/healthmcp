@@ -5,7 +5,8 @@
   "ignoreExportsUsedInFile": true,
   "failOnParseError": true,
   "ignorePatterns": [".agents/**", ".claude/**"],
-  "ignoreDependencies": ["fallow-type-aware"],
+  "ignoreDependencies": ["fallow-type-aware", "turbo"],
+  "entry": ["apps/cloudflare/src/index.ts", "apps/vercel/api/index.ts"],
   "framework": [
     {
       "name": "vite-plus",
