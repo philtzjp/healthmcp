@@ -10,14 +10,19 @@ export class UpstashRedisStore implements StateStore {
   private readonly restToken: string;
   private readonly fetchImpl: typeof fetch;
 
-  constructor(restUrl: string, restToken: string, fetchImpl: typeof fetch = fetch) {
+  constructor(
+    restUrl: string,
+    restToken: string,
+    fetchImpl: typeof fetch = (input, init) => fetch(input, init),
+  ) {
     this.restUrl = restUrl.replace(/\/+$/, "");
     this.restToken = restToken;
     this.fetchImpl = fetchImpl;
   }
 
   private async runCommand(command: (string | number)[]): Promise<unknown> {
-    const response = await this.fetchImpl(this.restUrl, {
+    const doFetch = this.fetchImpl;
+    const response = await doFetch(this.restUrl, {
       method: "POST",
       headers: {
         authorization: `Bearer ${this.restToken}`,
