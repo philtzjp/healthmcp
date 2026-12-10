@@ -1,0 +1,7 @@
+OURA_CLIENT_ID=your_oura_client_id
+OURA_CLIENT_SECRET=your_oura_client_secret
+ALLOWED_OURA_EMAIL=you@example.com
+# Optional: restrict by Oura user ID instead of (or in addition to) email
+# ALLOWED_OURA_USER_ID=your_oura_user_id
+# Optional: override public base URL when behind a custom domain or proxy
+# BASE_URL=https://healthmcp.example.com
