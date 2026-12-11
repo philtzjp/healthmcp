@@ -1,131 +1,316 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/philtzjp/.github/main/images/philtz-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/philtzjp/.github/main/images/philtz-light.png">
+  <img src="https://raw.githubusercontent.com/philtzjp/.github/main/images/philtz-outline.png" width="96" alt="Philtz">
+</picture>
+
 # healthmcp
 
-[English](README.md) | [日本語](README.ja.md)
+A self-hosted remote MCP server for Oura Ring API v2 with OAuth 2.1, ready for Cloudflare Workers and Vercel.<br>
+<sub>Oura Ring API v2 のデータを OAuth 2.1 経由で読み取れる、Cloudflare Workers と Vercel 対応のセルフホスト型リモート MCP サーバーです。</sub>
 
-A self-hosted remote [Model Context Protocol (MCP)](https://modelcontextprotocol.io) server for the **Oura Ring API v2**. Query your sleep, readiness, activity, heart rate, stress, resilience, SpO2, workouts, guided sessions, and tags directly from Claude (web, mobile, desktop, Claude Code) or any MCP client that supports Streamable HTTP and OAuth 2.1.
+<p align="center"><a href="#en">Read more in English</a> · <a href="#ja">日本語で読む</a></p>
 
-Oura OAuth 2.0 is built directly into the MCP OAuth 2.1 authorization flow, so you can lock your personal deployment down to your own Oura account without an external Zero Trust gateway. Ready-to-deploy templates are included for both **Cloudflare Workers** and **Vercel**.
+<a id="en"></a>
 
-## Features
+## English
 
-- **Remote Streamable HTTP MCP**: Works on Claude.ai (web & mobile), Claude Desktop, Claude Code, and other MCP clients.
-- **Built-in OAuth 2.1 + PKCE + Dynamic Client Registration**: Zero extra auth proxy required.
-- **Owner-only access control**: Restricts access to a single Oura account via `ALLOWED_OURA_EMAIL` or `ALLOWED_OURA_USER_ID`.
-- **Automatic Oura token refresh**: Automatically refreshes expired Oura access tokens with in-flight deduplication.
-- **Multi-platform templates**: Shared core in `packages/core`, thin deployable adapters in `apps/cloudflare` (Cloudflare Workers + KV) and `apps/vercel` (Vercel Functions + Upstash Redis).
+<p align="center">
+  <a href="https://github.com/philtzjp/healthmcp"><img src="https://img.shields.io/github/stars/philtzjp/healthmcp?style=social" alt="Star healthmcp on GitHub"></a><br>
+  <sub>If healthmcp helps you, a star keeps us going.</sub>
+</p>
 
-## Repository Structure
+> [!IMPORTANT]
+> healthmcp is designed for personal self-hosting. It locks access to a single Oura account configured via `ALLOWED_OURA_EMAIL` or `ALLOWED_OURA_USER_ID`, and all 13 MCP tools are read-only.
+
+### Quick start
+
+1. Register an OAuth application in the [Oura Developer Portal](https://cloud.ouraring.com/oauth/applications). Add `https://<your-domain>/oauth/callback` as a Redirect URI, enable the scopes you want to read, and mark **Email** and **Personal** as Required.
+2. Deploy the Cloudflare Workers template (or see the Vercel template in **Specification** below).
+
+```sh
+pnpm install
+pnpm --filter @philtz/cloudflare exec wrangler kv namespace create OAUTH_KV
+```
+
+3. Put the returned KV `id` into `apps/cloudflare/wrangler.jsonc`, set your secrets, and deploy.
+
+```sh
+pnpm --filter @philtz/cloudflare exec wrangler secret put OURA_CLIENT_ID
+pnpm --filter @philtz/cloudflare exec wrangler secret put OURA_CLIENT_SECRET
+pnpm --filter @philtz/cloudflare exec wrangler secret put ALLOWED_OURA_EMAIL
+pnpm --filter @philtz/cloudflare run deploy
+```
+
+4. Check that the Worker is running, then add `https://<your-domain>/mcp` as a custom connector in Claude (web, mobile, desktop, or Claude Code) with OAuth and Dynamic Client Registration enabled.
+
+```sh
+curl https://<your-domain>/health
+```
+
+> [!TIP]
+> You can also run locally with `apps/cloudflare/.dev.vars` (copied from `.dev.vars.example`) and `pnpm --filter @philtz/cloudflare run dev`, using `http://localhost:8787/oauth/callback` as a Redirect URI.
+
+Once connected, try asking:
+
+- "How did my sleep and readiness trend over the past 7 days?"
+- "Show my sleep stages, HRV, and average heart rate from last night."
+- "Compare my daytime stress and workout sessions this week."
+
+### Technology
+
+<details>
+<summary>Oura OAuth as the MCP identity provider</summary>
+<br>
+
+healthmcp implements an OAuth 2.1 Authorization Server with PKCE (`S256`) and Dynamic Client Registration (`POST /oauth/register`) directly inside the Worker. When an MCP client initiates authorization, healthmcp redirects to Oura's login screen, exchanges the code, fetches `/v2/usercollection/personal_info`, and verifies that the account matches `ALLOWED_OURA_EMAIL` or `ALLOWED_OURA_USER_ID`.
+
+Any other Oura account is rejected with `access_denied`, so the endpoint stays private to the owner even on a public URL without an external Zero Trust gateway.
+
+</details>
+
+<details>
+<summary>Automatic token refresh and storage abstraction</summary>
+<br>
+
+Oura access tokens are stored in a pluggable `StateStore` and refreshed automatically before expiration, with in-flight deduplication so concurrent tool calls (such as `get_health_summary`) trigger only a single refresh request.
+
+- `apps/cloudflare` stores OAuth state and tokens in Cloudflare KV (`OAUTH_KV`).
+- `apps/vercel` stores OAuth state and tokens via the Upstash Redis REST API with zero extra runtime dependencies.
+
+</details>
+
+<details>
+<summary>Shared core across Cloudflare Workers and Vercel</summary>
+<br>
+
+The Oura API v2 client, OAuth 2.1 server, and Streamable HTTP MCP handler in `packages/core` rely only on Web Standard `Request`, `Response`, `fetch`, and Web Crypto APIs, so the same core runs identically on Cloudflare Workers and Vercel Functions.
+
+</details>
+
+### Specification
+
+<details>
+<summary>MCP tools</summary>
+<br>
+
+All 13 tools are read-only.
+
+| Tool                   | Description                                                                                             |
+| ---------------------- | ------------------------------------------------------------------------------------------------------- |
+| `get_health_summary`   | Combined daily sleep, readiness, activity, stress, and resilience summary (defaults to the last 7 days) |
+| `get_personal_info`    | User profile (age, weight, height, biological sex, email)                                               |
+| `get_daily_sleep`      | Daily sleep scores and contributors                                                                     |
+| `get_sleep_details`    | Detailed sleep sessions (stages, bedtime, HRV, heart rate, breathing rate)                              |
+| `get_daily_readiness`  | Daily readiness scores, temperature deviation, and recovery contributors                                |
+| `get_daily_activity`   | Daily activity scores, steps, calories, and movement metrics                                            |
+| `get_daily_stress`     | Daily daytime stress and recovery minutes                                                               |
+| `get_daily_resilience` | Daily resilience levels and contributors                                                                |
+| `get_daily_spo2`       | Daily blood oxygen saturation (SpO2) averages                                                           |
+| `get_heart_rate`       | Time-series heart rate measurements within an ISO 8601 datetime range                                   |
+| `get_workouts`         | Recorded workout sessions                                                                               |
+| `get_sessions`         | Meditation, breathing, and rest sessions                                                                |
+| `get_tags`             | User-added enhanced tags and annotations                                                                |
+
+</details>
+
+<details>
+<summary>Endpoints and environment variables</summary>
+<br>
+
+| Item                       | Value                                                                           |
+| -------------------------- | ------------------------------------------------------------------------------- |
+| MCP endpoint               | `https://<your-domain>/mcp` (Streamable HTTP)                                   |
+| Health check               | `https://<your-domain>/health`                                                  |
+| Oura Redirect URI          | `https://<your-domain>/oauth/callback`                                          |
+| `OURA_CLIENT_ID`           | Oura OAuth application Client ID (required)                                     |
+| `OURA_CLIENT_SECRET`       | Oura OAuth application Client Secret (required)                                 |
+| `ALLOWED_OURA_EMAIL`       | Allowed owner email address (either this or `ALLOWED_OURA_USER_ID` is required) |
+| `ALLOWED_OURA_USER_ID`     | Allowed owner Oura user ID                                                      |
+| `BASE_URL`                 | Optional public base URL override                                               |
+| `UPSTASH_REDIS_REST_URL`   | Upstash Redis REST URL (`apps/vercel` only)                                     |
+| `UPSTASH_REDIS_REST_TOKEN` | Upstash Redis REST token (`apps/vercel` only)                                   |
+
+</details>
+
+<details>
+<summary>Deploying to Vercel</summary>
+<br>
+
+1. Import this repository in Vercel and set the Root Directory to `apps/vercel`.
+2. Add Upstash Redis from the Vercel Marketplace (or provide your own `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`).
+3. Set the required environment variables shown in `apps/vercel/env.example`.
+4. Add `https://<your-vercel-domain>/oauth/callback` to your Oura application's Redirect URIs.
+
+</details>
+
+<details>
+<summary>Repository structure and license</summary>
+<br>
 
 ```text
 .
 ├── apps/
-│   ├── cloudflare/   Cloudflare Workers + KV template
-│   └── vercel/       Vercel Functions + Upstash Redis template
-└── packages/
-    ├── core/         Oura API v2 client, OAuth 2.1 server, and MCP tools
-    └── tsconfig/     Shared TypeScript configuration
+│   ├── cloudflare/   # Cloudflare Workers + KV template
+│   └── vercel/       # Vercel Functions + Upstash Redis template
+├── packages/
+│   ├── core/         # Oura API v2 client, OAuth 2.1 server, and MCP tools
+│   └── tsconfig/     # Shared TypeScript configuration
+└── LICENSE           # MIT License © Arata Ouchi
 ```
 
-## Available MCP Tools
+Licensed under the [MIT License](LICENSE) © Arata Ouchi.
 
-All tools are read-only.
+</details>
 
-| Tool                   | Description                                                                                                |
-| ---------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `get_health_summary`   | Combined summary of daily sleep, readiness, activity, stress, and resilience (defaults to the last 7 days) |
-| `get_personal_info`    | User profile (age, weight, height, biological sex, email)                                                  |
-| `get_daily_sleep`      | Daily sleep scores and contributors                                                                        |
-| `get_sleep_details`    | Detailed sleep sessions (stages, bedtime, HRV, heart rate, breathing rate)                                 |
-| `get_daily_readiness`  | Daily readiness scores, temperature deviation, and recovery contributors                                   |
-| `get_daily_activity`   | Daily activity scores, steps, calories, and movement metrics                                               |
-| `get_daily_stress`     | Daily daytime stress and recovery minutes                                                                  |
-| `get_daily_resilience` | Daily resilience levels and contributors                                                                   |
-| `get_daily_spo2`       | Daily blood oxygen saturation (SpO2) averages                                                              |
-| `get_heart_rate`       | Time-series heart rate measurements within an ISO 8601 datetime range                                      |
-| `get_workouts`         | Recorded workout sessions                                                                                  |
-| `get_sessions`         | Meditation, breathing, and rest sessions                                                                   |
-| `get_tags`             | User-added enhanced tags and annotations                                                                   |
+<a id="ja"></a>
 
-## 1. Register an Oura Developer Application
+## 日本語
 
-1. Open the [Oura Developer Portal](https://cloud.ouraring.com/oauth/applications) and create a new OAuth application.
-2. Add your deployment's callback URL to **Redirect URIs**:
-   - Production: `https://<your-domain>/oauth/callback`
-   - Local development (optional): `http://localhost:8787/oauth/callback`
-3. Enable all scopes you plan to read (mark **Email** and **Personal** as Required so owner verification always succeeds).
-4. Save the generated **Client ID** and **Client Secret**.
+<p align="center">
+  <a href="https://github.com/philtzjp/healthmcp"><img src="https://img.shields.io/github/stars/philtzjp/healthmcp?style=social" alt="Star healthmcp on GitHub"></a><br>
+  <sub>healthmcp が役に立ったら、スターを付けてもらえると励みになります。</sub>
+</p>
 
-## 2. Deploy to Cloudflare Workers
+> [!IMPORTANT]
+> healthmcp は個人でのセルフホストを前提としています。`ALLOWED_OURA_EMAIL` または `ALLOWED_OURA_USER_ID` で指定した 1 つの Oura アカウントだけにアクセスを制限し、提供する 13 個の MCP ツールはすべて読み取り専用です。
 
-1. Install dependencies:
+### クイックスタート
 
-   ```sh
-   pnpm install
-   ```
-
-2. Create a KV Namespace for OAuth state and tokens:
-
-   ```sh
-   pnpm --filter @philtz/cloudflare exec wrangler kv namespace create OAUTH_KV
-   ```
-
-3. Set the returned `id` in `apps/cloudflare/wrangler.jsonc` under `kv_namespaces`.
-4. Configure Worker secrets:
-
-   ```sh
-   pnpm --filter @philtz/cloudflare exec wrangler secret put OURA_CLIENT_ID
-   pnpm --filter @philtz/cloudflare exec wrangler secret put OURA_CLIENT_SECRET
-   pnpm --filter @philtz/cloudflare exec wrangler secret put ALLOWED_OURA_EMAIL
-   ```
-
-   You can use `ALLOWED_OURA_USER_ID` instead of (or in addition to) `ALLOWED_OURA_EMAIL`. Set `BASE_URL` if you serve the Worker behind a custom domain or proxy.
-
-5. Deploy:
-
-   ```sh
-   pnpm --filter @philtz/cloudflare run deploy
-   ```
-
-### Local Development
-
-Copy `apps/cloudflare/.dev.vars.example` to `apps/cloudflare/.dev.vars`, fill in your values, and run:
+1. [Oura Developer Portal](https://cloud.ouraring.com/oauth/applications) で新しい OAuth アプリケーションを登録します。Redirect URI に `https://<あなたのドメイン>/oauth/callback` を追加し、読み取りたいスコープを有効にします。所有者チェックのため、Email と Personal は Required に設定してください。
+2. Cloudflare Workers 向けのテンプレートをデプロイします。Vercel 向けの手順は下の「仕様」にあります。
 
 ```sh
-pnpm --filter @philtz/cloudflare run dev
+pnpm install
+pnpm --filter @philtz/cloudflare exec wrangler kv namespace create OAUTH_KV
 ```
 
-## 3. Deploy to Vercel
+3. 作成された KV の `id` を `apps/cloudflare/wrangler.jsonc` に設定し、シークレットを登録してデプロイします。
 
-The Vercel template stores OAuth state and tokens using the Upstash Redis REST API.
+```sh
+pnpm --filter @philtz/cloudflare exec wrangler secret put OURA_CLIENT_ID
+pnpm --filter @philtz/cloudflare exec wrangler secret put OURA_CLIENT_SECRET
+pnpm --filter @philtz/cloudflare exec wrangler secret put ALLOWED_OURA_EMAIL
+pnpm --filter @philtz/cloudflare run deploy
+```
 
-1. Import this repository in Vercel and set the **Root Directory** to `apps/vercel`.
-2. Add Upstash Redis from the Vercel Marketplace (or provide your own `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`).
-3. Configure Environment Variables (see `apps/vercel/env.example`):
-   - `OURA_CLIENT_ID`
-   - `OURA_CLIENT_SECRET`
-   - `ALLOWED_OURA_EMAIL` (or `ALLOWED_OURA_USER_ID`)
-   - `UPSTASH_REDIS_REST_URL`
-   - `UPSTASH_REDIS_REST_TOKEN`
-4. After deploying, add `https://<your-vercel-domain>/oauth/callback` to your Oura application's Redirect URIs.
+4. ヘルスチェックを確認したら、Claude の Web 版、モバイル版、Desktop 版、または Claude Code のカスタムコネクタに `https://<あなたのドメイン>/mcp` を追加します。サインイン方法は OAuth、OAuth クライアントは自動登録のままで接続できます。
 
-## 4. Connect from Claude or Any MCP Client
+```sh
+curl https://<あなたのドメイン>/health
+```
 
-Add the following URL as a custom connector (keep OAuth + Dynamic Client Registration enabled):
+> [!TIP]
+> ローカルで動かすときは、`apps/cloudflare/.dev.vars.example` を `apps/cloudflare/.dev.vars` にコピーして値を埋め、`pnpm --filter @philtz/cloudflare run dev` を実行します。Redirect URI には `http://localhost:8787/oauth/callback` を使います。
+
+接続できたら、次のように聞いてみてください。
+
+- 「直近 7 日間の睡眠スコアとレディネスの推移を教えて。」
+- 「昨夜の睡眠ステージ、HRV、平均心拍数を詳しく見せて。」
+- 「今週の日中ストレスとワークアウトの傾向をまとめて。」
+
+### テクノロジー
+
+<details>
+<summary>Oura の OAuth を MCP の認証基盤として使います</summary>
+<br>
+
+healthmcp は、PKCE の `S256` と Dynamic Client Registration の `POST /oauth/register` に対応した OAuth 2.1 認可サーバーを Worker の中に備えています。MCP クライアントが接続すると Oura のログイン画面へ遷移し、コールバック時に `/v2/usercollection/personal_info` からユーザー情報を取得して、`ALLOWED_OURA_EMAIL` または `ALLOWED_OURA_USER_ID` との一致を確認します。
+
+一致しない Oura アカウントは `access_denied` で拒否するため、外部の Zero Trust ゲートウェイを用意しなくても、公開 URL のまま所有者以外からのアクセスを防げます。
+
+</details>
+
+<details>
+<summary>トークンの自動更新と保存先の分離</summary>
+<br>
+
+Oura のアクセストークンは抽象化された `StateStore` に保存され、期限切れの前にリフレッシュトークンで自動更新されます。`get_health_summary` のように複数の API を並列実行する際も、進行中の更新処理を 1 回にまとめるため、リフレッシュの競合が起きません。
+
+- `apps/cloudflare` は Cloudflare KV の `OAUTH_KV` に OAuth 状態とトークンを保存します。
+- `apps/vercel` は Upstash Redis の REST API を使い、追加のランタイム依存なしで保存します。
+
+</details>
+
+<details>
+<summary>Cloudflare Workers と Vercel で同じコアを動かします</summary>
+<br>
+
+`packages/core` の Oura API v2 クライアント、OAuth 2.1 サーバー、Streamable HTTP 対応の MCP ハンドラは、Web 標準の `Request`、`Response`、`fetch`、Web Crypto API だけで構成しています。そのため Cloudflare Workers と Vercel Functions のどちらでも同じ実装をそのまま動かせます。
+
+</details>
+
+### 仕様
+
+<details>
+<summary>MCP ツール</summary>
+<br>
+
+13 個のツールはすべて読み取り専用です。
+
+| ツール                 | 役割                                                                                                              |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `get_health_summary`   | 指定期間の睡眠、レディネス、活動量、ストレス、レジリエンスをまとめて取得します。期間を省くと直近 7 日間を返します |
+| `get_personal_info`    | 年齢、体重、身長、性別、メールアドレスなどのプロフィールを取得します                                              |
+| `get_daily_sleep`      | 日次の睡眠スコアと内訳を取得します                                                                                |
+| `get_sleep_details`    | 睡眠ステージ、就寝時刻、HRV、平均心拍数、呼吸数などの詳細を取得します                                             |
+| `get_daily_readiness`  | 日次のレディネススコア、体温変化、回復指標を取得します                                                            |
+| `get_daily_activity`   | 日次の活動量スコア、歩数、消費カロリーを取得します                                                                |
+| `get_daily_stress`     | 日中のストレスと回復時間を取得します                                                                              |
+| `get_daily_resilience` | 日次のレジリエンス指標を取得します                                                                                |
+| `get_daily_spo2`       | 日次の血中酸素飽和度の平均を取得します                                                                            |
+| `get_heart_rate`       | ISO 8601 形式の日時範囲で時系列の心拍数を取得します                                                               |
+| `get_workouts`         | 記録されたワークアウト履歴を取得します                                                                            |
+| `get_sessions`         | 瞑想、呼吸、休息セッションの履歴を取得します                                                                      |
+| `get_tags`             | ユーザーが記録したタグとメモを取得します                                                                          |
+
+</details>
+
+<details>
+<summary>エンドポイントと環境変数</summary>
+<br>
+
+| 項目                       | 値                                                                                 |
+| -------------------------- | ---------------------------------------------------------------------------------- |
+| MCP エンドポイント         | `https://<あなたのドメイン>/mcp`。Streamable HTTP で接続します                     |
+| ヘルスチェック             | `https://<あなたのドメイン>/health`                                                |
+| Oura Redirect URI          | `https://<あなたのドメイン>/oauth/callback`                                        |
+| `OURA_CLIENT_ID`           | Oura OAuth アプリの Client ID。必須です                                            |
+| `OURA_CLIENT_SECRET`       | Oura OAuth アプリの Client Secret。必須です                                        |
+| `ALLOWED_OURA_EMAIL`       | 許可する所有者のメールアドレス。これか `ALLOWED_OURA_USER_ID` のどちらかが必須です |
+| `ALLOWED_OURA_USER_ID`     | 許可する所有者の Oura ユーザー ID                                                  |
+| `BASE_URL`                 | 公開ベース URL を明示したい場合に使います                                          |
+| `UPSTASH_REDIS_REST_URL`   | Upstash Redis の REST URL。`apps/vercel` で必須です                                |
+| `UPSTASH_REDIS_REST_TOKEN` | Upstash Redis の REST トークン。`apps/vercel` で必須です                           |
+
+</details>
+
+<details>
+<summary>Vercel へデプロイする</summary>
+<br>
+
+1. Vercel でこのリポジトリを取り込み、Root Directory に `apps/vercel` を指定します。
+2. Vercel Marketplace から Upstash Redis を追加するか、既存の `UPSTASH_REDIS_REST_URL` と `UPSTASH_REDIS_REST_TOKEN` を用意します。
+3. `apps/vercel/env.example` に沿って Environment Variables を設定します。
+4. デプロイ後に `https://<あなたの Vercel ドメイン>/oauth/callback` を Oura アプリの Redirect URIs に追加します。
+
+</details>
+
+<details>
+<summary>リポジトリ構成とライセンス</summary>
+<br>
 
 ```text
-https://<your-domain>/mcp
+.
+├── apps/
+│   ├── cloudflare/   # Cloudflare Workers と KV を使うテンプレート
+│   └── vercel/       # Vercel Functions と Upstash Redis を使うテンプレート
+├── packages/
+│   ├── core/         # Oura API v2 クライアント、OAuth 2.1 サーバー、MCP ツール本体
+│   └── tsconfig/     # 共有 TypeScript 設定
+└── LICENSE           # MIT License © Arata Ouchi
 ```
 
-When connecting, the MCP client automatically runs OAuth 2.1 discovery and redirects you to Oura's login screen. Only the account matching `ALLOWED_OURA_EMAIL` / `ALLOWED_OURA_USER_ID` is granted access.
+[MIT License](LICENSE) © Arata Ouchi で公開しています。
 
-## Development & Verification
-
-```sh
-vp install
-pnpm test
-vp run verify
-```
-
-## License
-
-[MIT](LICENSE) © Arata Ouchi
+</details>
