@@ -1,25 +1,26 @@
 {
   "private": true,
+  "type": "module",
   "scripts": {
-    "dev": "turbo run dev",
+    "dev": "vp run --filter './apps/*' dev",
     "postinstall": "[ -n \"$CI\" ] || [ ! -e .git ] || vp run skills || true",
     "prepare": "vp config",
     "skills": "DISABLE_TELEMETRY=1 vp dlx skills add philtzjp/skills -a claude-code -a codex -a cursor -s github -s japanese -s turborepo -s conventions -y",
-    "test": "turbo run test"
+    "test": "pnpm -r --if-present run test"
   },
   "devDependencies": {
+    "@startingpoint/config": "https://github.com/philtzjp/startingpoint/releases/download/v0.1.0/startingpoint-config-0.1.0.tgz",
     "@types/node": "26.6.6",
     "eslint-plugin-no-comments": "1.2.1",
     "fallow": "3.43.2",
     "fallow-type-aware": "3.43.2",
-    "turbo": "^2.11.14",
     "typescript": "7.0.2",
     "vite-plus": "1.7.0"
   },
   "devEngines": {
     "packageManager": {
       "name": "pnpm",
-      "version": "12.21.0",
+      "version": "12.29.0",
       "onFail": "download"
     }
   },

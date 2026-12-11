@@ -1,8 +1,0 @@
-{
-  "name": "@healthmcp/tsconfig",
-  "private": true,
-  "type": "module",
-  "exports": {
-    "./base.json": "./base.json"
-  }
-}

@@ -12,7 +12,6 @@
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261208.1",
-    "@healthmcp/tsconfig": "workspace:*",
     "wrangler": "^4.172.1"
   }
 }

@@ -1,5 +1,5 @@
 {
-  "extends": "@healthmcp/tsconfig/base.json",
+  "extends": "../../tsconfig.json",
   "compilerOptions": {
     "types": ["node"]
   },

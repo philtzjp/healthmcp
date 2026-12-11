@@ -1,0 +1,19 @@
+name: ci
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    uses: philtzjp/.github/.github/workflows/ts-ci.yml@ab62bd7a4fc5c45cd3a86d074f313d15fe5f0347
+    with:
+      run-test: false
+      worker-dry-run-dir: apps/cloudflare
