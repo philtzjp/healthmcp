@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test \"api/**/*.test.ts\""
+    "test": "vp test"
   },
   "dependencies": {
     "@healthmcp/core": "workspace:*"

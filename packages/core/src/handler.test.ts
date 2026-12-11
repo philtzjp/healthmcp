@@ -1,5 +1,4 @@
-import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { describe, expect, it } from "vite-plus/test";
 
 import { createHealthMcpHandler, readConfigFromRecord } from "./handler.ts";
 import { sha256Base64Url } from "./oauth/crypto.ts";
@@ -85,68 +84,66 @@ function createMockOuraFetch(
   } as typeof fetch;
 }
 
-void describe("readConfigFromRecord", async () => {
-  await it("parses valid configuration", () => {
+describe("readConfigFromRecord", () => {
+  it("parses valid configuration", () => {
     const config = readConfigFromRecord({
       OURA_CLIENT_ID: "cid",
       OURA_CLIENT_SECRET: "csecret",
       ALLOWED_OURA_EMAIL: "owner@example.com",
     });
-    assert.equal(config.ouraClientId, "cid");
-    assert.equal(config.ouraClientSecret, "csecret");
-    assert.equal(config.allowedOuraEmail, "owner@example.com");
+    expect(config.ouraClientId).toBe("cid");
+    expect(config.ouraClientSecret).toBe("csecret");
+    expect(config.allowedOuraEmail).toBe("owner@example.com");
   });
 
-  await it("throws when allowlist is missing", () => {
-    assert.throws(
-      () =>
-        readConfigFromRecord({
-          OURA_CLIENT_ID: "cid",
-          OURA_CLIENT_SECRET: "csecret",
-        }),
-      /ALLOWED_OURA_EMAIL/,
-    );
+  it("throws when allowlist is missing", () => {
+    expect(() =>
+      readConfigFromRecord({
+        OURA_CLIENT_ID: "cid",
+        OURA_CLIENT_SECRET: "csecret",
+      }),
+    ).toThrow(/ALLOWED_OURA_EMAIL/);
   });
 });
 
-void describe("createHealthMcpHandler", async () => {
+describe("createHealthMcpHandler", () => {
   const baseConfig = {
     ouraClientId: "oura-client-id",
     ouraClientSecret: "oura-client-secret",
     allowedOuraEmail: "owner@example.com",
   };
 
-  await it("returns health status and OAuth discovery metadata", async () => {
+  it("returns health status and OAuth discovery metadata", async () => {
     const store = new MemoryStateStore();
     const handler = createHealthMcpHandler(baseConfig, store);
 
     const health = await handler(new Request("https://health.example.com/health"));
-    assert.equal(health.status, 200);
+    expect(health.status).toBe(200);
     const healthBody = (await health.json()) as { status: string; mcp_endpoint: string };
-    assert.equal(healthBody.status, "ok");
-    assert.equal(healthBody.mcp_endpoint, "https://health.example.com/mcp");
+    expect(healthBody.status).toBe("ok");
+    expect(healthBody.mcp_endpoint).toBe("https://health.example.com/mcp");
 
     const prm = await handler(
       new Request("https://health.example.com/.well-known/oauth-protected-resource"),
     );
-    assert.equal(prm.status, 200);
+    expect(prm.status).toBe(200);
     const prmBody = (await prm.json()) as { resource: string; authorization_servers: string[] };
-    assert.equal(prmBody.resource, "https://health.example.com/mcp");
-    assert.deepEqual(prmBody.authorization_servers, ["https://health.example.com"]);
+    expect(prmBody.resource).toBe("https://health.example.com/mcp");
+    expect(prmBody.authorization_servers).toEqual(["https://health.example.com"]);
 
     const asMeta = await handler(
       new Request("https://health.example.com/.well-known/oauth-authorization-server"),
     );
-    assert.equal(asMeta.status, 200);
+    expect(asMeta.status).toBe(200);
     const asBody = (await asMeta.json()) as {
       token_endpoint: string;
       registration_endpoint: string;
     };
-    assert.equal(asBody.token_endpoint, "https://health.example.com/oauth/token");
-    assert.equal(asBody.registration_endpoint, "https://health.example.com/oauth/register");
+    expect(asBody.token_endpoint).toBe("https://health.example.com/oauth/token");
+    expect(asBody.registration_endpoint).toBe("https://health.example.com/oauth/register");
   });
 
-  await it("returns 401 with WWW-Authenticate when /mcp is called without a token", async () => {
+  it("returns 401 with WWW-Authenticate when /mcp is called without a token", async () => {
     const store = new MemoryStateStore();
     const handler = createHealthMcpHandler(baseConfig, store);
 
@@ -157,14 +154,13 @@ void describe("createHealthMcpHandler", async () => {
         body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }),
       }),
     );
-    assert.equal(response.status, 401);
-    assert.match(
-      response.headers.get("www-authenticate") ?? "",
+    expect(response.status).toBe(401);
+    expect(response.headers.get("www-authenticate") ?? "").toMatch(
       /resource_metadata="https:\/\/health\.example\.com\/\.well-known\/oauth-protected-resource"/,
     );
   });
 
-  await it("completes OAuth 2.1 flow and serves Oura tools over MCP", async () => {
+  it("completes OAuth 2.1 flow and serves Oura tools over MCP", async () => {
     const store = new MemoryStateStore();
     let nowMs = 1_700_000_000_000;
     const tokenGrants: string[] = [];
@@ -188,7 +184,7 @@ void describe("createHealthMcpHandler", async () => {
         }),
       }),
     );
-    assert.equal(registerRes.status, 201);
+    expect(registerRes.status).toBe(201);
     const registered = (await registerRes.json()) as { client_id: string };
 
     const codeVerifier = "test-pkce-verifier-value-with-sufficient-entropy-123456";
@@ -203,23 +199,23 @@ void describe("createHealthMcpHandler", async () => {
     authorizeUrl.searchParams.set("state", "client-state-xyz");
 
     const authorizeRes = await handler(new Request(authorizeUrl.toString()));
-    assert.equal(authorizeRes.status, 302);
+    expect(authorizeRes.status).toBe(302);
     const ouraLocation = new URL(authorizeRes.headers.get("location") ?? "");
-    assert.equal(ouraLocation.origin, "https://cloud.ouraring.com");
+    expect(ouraLocation.origin).toBe("https://cloud.ouraring.com");
     const ouraState = ouraLocation.searchParams.get("state") ?? "";
-    assert.ok(ouraState.length > 0);
+    expect(ouraState.length).toBeGreaterThan(0);
 
     const callbackUrl = new URL("https://health.example.com/oauth/callback");
     callbackUrl.searchParams.set("code", "oura-auth-code");
     callbackUrl.searchParams.set("state", ouraState);
 
     const callbackRes = await handler(new Request(callbackUrl.toString()));
-    assert.equal(callbackRes.status, 302);
+    expect(callbackRes.status).toBe(302);
     const clientLocation = new URL(callbackRes.headers.get("location") ?? "");
-    assert.equal(clientLocation.origin, "https://claude.ai");
-    assert.equal(clientLocation.searchParams.get("state"), "client-state-xyz");
+    expect(clientLocation.origin).toBe("https://claude.ai");
+    expect(clientLocation.searchParams.get("state")).toBe("client-state-xyz");
     const mcpCode = clientLocation.searchParams.get("code") ?? "";
-    assert.ok(mcpCode.length > 0);
+    expect(mcpCode.length).toBeGreaterThan(0);
 
     const tokenRes = await handler(
       new Request("https://health.example.com/oauth/token", {
@@ -234,10 +230,10 @@ void describe("createHealthMcpHandler", async () => {
         }).toString(),
       }),
     );
-    assert.equal(tokenRes.status, 200);
+    expect(tokenRes.status).toBe(200);
     const tokens = (await tokenRes.json()) as { access_token: string; refresh_token: string };
-    assert.ok(tokens.access_token.length > 0);
-    assert.ok(tokens.refresh_token.length > 0);
+    expect(tokens.access_token.length).toBeGreaterThan(0);
+    expect(tokens.refresh_token.length).toBeGreaterThan(0);
 
     const callToolRes = await handler(
       new Request("https://health.example.com/mcp", {
@@ -258,9 +254,9 @@ void describe("createHealthMcpHandler", async () => {
         }),
       }),
     );
-    assert.equal(callToolRes.status, 200);
+    expect(callToolRes.status).toBe(200);
     const callText = await callToolRes.text();
-    assert.match(callText, /sleep-1/);
+    expect(callText).toMatch(/sleep-1/);
 
     nowMs += 3_600_000;
     const refreshRes = await handler(
@@ -274,7 +270,7 @@ void describe("createHealthMcpHandler", async () => {
         }).toString(),
       }),
     );
-    assert.equal(refreshRes.status, 200);
+    expect(refreshRes.status).toBe(200);
     const refreshedMcp = (await refreshRes.json()) as { access_token: string };
 
     const refreshedToolRes = await handler(
@@ -296,11 +292,11 @@ void describe("createHealthMcpHandler", async () => {
         }),
       }),
     );
-    assert.equal(refreshedToolRes.status, 200);
-    assert.deepEqual(tokenGrants, ["authorization_code", "refresh_token"]);
+    expect(refreshedToolRes.status).toBe(200);
+    expect(tokenGrants).toEqual(["authorization_code", "refresh_token"]);
   });
 
-  await it("denies Oura accounts not matching the configured owner email", async () => {
+  it("denies Oura accounts not matching the configured owner email", async () => {
     const store = new MemoryStateStore();
     const handler = createHealthMcpHandler(baseConfig, store, {
       fetchImpl: createMockOuraFetch({ email: "intruder@example.com" }),
@@ -334,8 +330,8 @@ void describe("createHealthMcpHandler", async () => {
     callbackUrl.searchParams.set("state", ouraState);
 
     const callbackRes = await handler(new Request(callbackUrl.toString()));
-    assert.equal(callbackRes.status, 302);
+    expect(callbackRes.status).toBe(302);
     const clientLocation = new URL(callbackRes.headers.get("location") ?? "");
-    assert.equal(clientLocation.searchParams.get("error"), "access_denied");
+    expect(clientLocation.searchParams.get("error")).toBe("access_denied");
   });
 });

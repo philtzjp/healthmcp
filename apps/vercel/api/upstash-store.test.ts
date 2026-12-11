@@ -1,10 +1,9 @@
-import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { describe, expect, it } from "vite-plus/test";
 
 import { UpstashRedisStore } from "./upstash-store.ts";
 
-void describe("UpstashRedisStore", async () => {
-  await it("sends GET, SET with EX, and DEL commands over REST", async () => {
+describe("UpstashRedisStore", () => {
+  it("sends GET, SET with EX, and DEL commands over REST", async () => {
     const commands: unknown[] = [];
     const mockFetch = async function (
       this: unknown,
@@ -24,12 +23,12 @@ void describe("UpstashRedisStore", async () => {
     } as typeof fetch;
 
     const store = new UpstashRedisStore("https://redis.example.com/", "token-123", mockFetch);
-    assert.equal(await store.get("a"), "hello");
+    expect(await store.get("a")).toBe("hello");
     await store.put("b", "val", 120);
     await store.put("c", "forever");
     await store.delete("a");
 
-    assert.deepEqual(commands, [
+    expect(commands).toEqual([
       ["GET", "a"],
       ["SET", "b", "val", "EX", 120],
       ["SET", "c", "forever"],
