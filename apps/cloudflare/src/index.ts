@@ -1,4 +1,4 @@
-import { createHealthMcpHandler, readConfigFromRecord } from "@philtz/core";
+import { createHealthMcpHandler, readConfigFromRecord } from "@healthmcp/core";
 
 import { CloudflareKvStore } from "./kv-store.ts";
 

@@ -1,5 +1,5 @@
 {
-  "name": "@philtz/cloudflare",
+  "name": "@healthmcp/cloudflare",
   "private": true,
   "type": "module",
   "scripts": {
@@ -8,11 +8,11 @@
     "test": "node --test \"src/**/*.test.ts\""
   },
   "dependencies": {
-    "@philtz/core": "workspace:*"
+    "@healthmcp/core": "workspace:*"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261208.1",
-    "@philtz/tsconfig": "workspace:*",
+    "@healthmcp/tsconfig": "workspace:*",
     "wrangler": "^4.172.1"
   }
 }

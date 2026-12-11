@@ -199,14 +199,14 @@ importers:
 
   apps/cloudflare:
     dependencies:
-      '@philtz/core':
+      '@healthmcp/core':
         specifier: workspace:*
         version: link:../../packages/core
     devDependencies:
       '@cloudflare/workers-types':
         specifier: ^5.20261208.1
         version: 5.20261208.1
-      '@philtz/tsconfig':
+      '@healthmcp/tsconfig':
         specifier: workspace:*
         version: link:../../packages/tsconfig
       wrangler:
@@ -215,11 +215,11 @@ importers:
 
   apps/vercel:
     dependencies:
-      '@philtz/core':
+      '@healthmcp/core':
         specifier: workspace:*
         version: link:../../packages/core
     devDependencies:
-      '@philtz/tsconfig':
+      '@healthmcp/tsconfig':
         specifier: workspace:*
         version: link:../../packages/tsconfig
 
@@ -232,7 +232,7 @@ importers:
         specifier: ^4.6.7
         version: 4.6.7
     devDependencies:
-      '@philtz/tsconfig':
+      '@healthmcp/tsconfig':
         specifier: workspace:*
         version: link:../tsconfig
 

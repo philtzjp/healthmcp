@@ -1,5 +1,5 @@
 {
-  "name": "@philtz/tsconfig",
+  "name": "@healthmcp/tsconfig",
   "private": true,
   "type": "module",
   "exports": {

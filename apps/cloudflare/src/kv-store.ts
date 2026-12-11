@@ -1,4 +1,4 @@
-import type { StateStore } from "@philtz/core";
+import type { StateStore } from "@healthmcp/core";
 
 const MIN_KV_TTL_SECONDS = 60;
 
