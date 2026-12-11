@@ -7,7 +7,9 @@ skills-lock.json
 node_modules/
 
 # ビルドやローカル開発の生成物
-.turbo/
+dist/
+coverage/
+*.tgz
 .wrangler/
 .vercel/
 .dev.vars

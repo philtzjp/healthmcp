@@ -7,8 +7,5 @@
   },
   "dependencies": {
     "@healthmcp/core": "workspace:*"
-  },
-  "devDependencies": {
-    "@healthmcp/tsconfig": "workspace:*"
   }
 }
