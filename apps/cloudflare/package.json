@@ -5,7 +5,7 @@
   "scripts": {
     "deploy": "wrangler deploy",
     "dev": "wrangler dev",
-    "test": "node --test \"src/**/*.test.ts\""
+    "test": "vp test"
   },
   "dependencies": {
     "@healthmcp/core": "workspace:*"
