@@ -1,4 +1,4 @@
-import { createHealthMcpHandler, readConfigFromRecord } from "@philtz/core";
+import { createHealthMcpHandler, readConfigFromRecord } from "@healthmcp/core";
 
 import { UpstashRedisStore } from "./upstash-store.ts";
 

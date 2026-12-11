@@ -1,4 +1,4 @@
-import type { StateStore } from "@philtz/core";
+import type { StateStore } from "@healthmcp/core";
 
 interface UpstashResponse {
   result?: unknown;

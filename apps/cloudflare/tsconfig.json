@@ -1,5 +1,5 @@
 {
-  "extends": "@philtz/tsconfig/base.json",
+  "extends": "@healthmcp/tsconfig/base.json",
   "compilerOptions": {
     "types": ["@cloudflare/workers-types", "node"]
   },

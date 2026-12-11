@@ -30,16 +30,16 @@ A self-hosted remote MCP server for Oura Ring API v2 with OAuth 2.1, ready for C
 
 ```sh
 pnpm install
-pnpm --filter @philtz/cloudflare exec wrangler kv namespace create OAUTH_KV
+pnpm --filter @healthmcp/cloudflare exec wrangler kv namespace create OAUTH_KV
 ```
 
 3. Put the returned KV `id` into `apps/cloudflare/wrangler.jsonc`, set your secrets, and deploy.
 
 ```sh
-pnpm --filter @philtz/cloudflare exec wrangler secret put OURA_CLIENT_ID
-pnpm --filter @philtz/cloudflare exec wrangler secret put OURA_CLIENT_SECRET
-pnpm --filter @philtz/cloudflare exec wrangler secret put ALLOWED_OURA_EMAIL
-pnpm --filter @philtz/cloudflare run deploy
+pnpm --filter @healthmcp/cloudflare exec wrangler secret put OURA_CLIENT_ID
+pnpm --filter @healthmcp/cloudflare exec wrangler secret put OURA_CLIENT_SECRET
+pnpm --filter @healthmcp/cloudflare exec wrangler secret put ALLOWED_OURA_EMAIL
+pnpm --filter @healthmcp/cloudflare run deploy
 ```
 
 4. Check that the Worker is running, then add `https://<your-domain>/mcp` as a custom connector in Claude (web, mobile, desktop, or Claude Code) with OAuth and Dynamic Client Registration enabled.
@@ -49,7 +49,7 @@ curl https://<your-domain>/health
 ```
 
 > [!TIP]
-> You can also run locally with `apps/cloudflare/.dev.vars` (copied from `.dev.vars.example`) and `pnpm --filter @philtz/cloudflare run dev`, using `http://localhost:8787/oauth/callback` as a Redirect URI.
+> You can also run locally with `apps/cloudflare/.dev.vars` (copied from `.dev.vars.example`) and `pnpm --filter @healthmcp/cloudflare run dev`, using `http://localhost:8787/oauth/callback` as a Redirect URI.
 
 Once connected, try asking:
 
@@ -182,16 +182,16 @@ Licensed under the [MIT License](LICENSE) © Arata Ouchi.
 
 ```sh
 pnpm install
-pnpm --filter @philtz/cloudflare exec wrangler kv namespace create OAUTH_KV
+pnpm --filter @healthmcp/cloudflare exec wrangler kv namespace create OAUTH_KV
 ```
 
 3. 作成された KV の `id` を `apps/cloudflare/wrangler.jsonc` に設定し、シークレットを登録してデプロイします。
 
 ```sh
-pnpm --filter @philtz/cloudflare exec wrangler secret put OURA_CLIENT_ID
-pnpm --filter @philtz/cloudflare exec wrangler secret put OURA_CLIENT_SECRET
-pnpm --filter @philtz/cloudflare exec wrangler secret put ALLOWED_OURA_EMAIL
-pnpm --filter @philtz/cloudflare run deploy
+pnpm --filter @healthmcp/cloudflare exec wrangler secret put OURA_CLIENT_ID
+pnpm --filter @healthmcp/cloudflare exec wrangler secret put OURA_CLIENT_SECRET
+pnpm --filter @healthmcp/cloudflare exec wrangler secret put ALLOWED_OURA_EMAIL
+pnpm --filter @healthmcp/cloudflare run deploy
 ```
 
 4. ヘルスチェックを確認したら、Claude の Web 版、モバイル版、Desktop 版、または Claude Code のカスタムコネクタに `https://<あなたのドメイン>/mcp` を追加します。サインイン方法は OAuth、OAuth クライアントは自動登録のままで接続できます。
@@ -201,7 +201,7 @@ curl https://<あなたのドメイン>/health
 ```
 
 > [!TIP]
-> ローカルで動かすときは、`apps/cloudflare/.dev.vars.example` を `apps/cloudflare/.dev.vars` にコピーして値を埋め、`pnpm --filter @philtz/cloudflare run dev` を実行します。Redirect URI には `http://localhost:8787/oauth/callback` を使います。
+> ローカルで動かすときは、`apps/cloudflare/.dev.vars.example` を `apps/cloudflare/.dev.vars` にコピーして値を埋め、`pnpm --filter @healthmcp/cloudflare run dev` を実行します。Redirect URI には `http://localhost:8787/oauth/callback` を使います。
 
 接続できたら、次のように聞いてみてください。
 
