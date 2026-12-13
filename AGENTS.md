@@ -13,3 +13,11 @@ vp run skills
 ## コメント
 
 コードにコメントを書きません。`vite.config.ts` の `no-comments/disallowComments` が、lint の抑制や fallow の除外などの指示コメントを除いて止めます。
+
+## デプロイ
+
+本番へのデプロイは GitHub Actions の `deploy` ワークフローと Environment `cloudflare` だけで行います。手元からのデプロイと、リモートへのマイグレーションは行いません。エージェントはデプロイしません。
+
+`apps/cloudflare` の `ship` スクリプトは、`GITHUB_ACTIONS=true` と `CLOUDFLARE_API_TOKEN` がなければ止まります。pnpm 11 以降は `deploy` という名前のスクリプトを組み込みの `pnpm deploy` より先に実行するため、`deploy` という名前のスクリプトは追加しません。組み込みの `pnpm deploy` は `pnpm pm deploy` で呼びます。
+
+`wrangler.jsonc` に `account_id` を書きません。アカウントは CI の `CLOUDFLARE_ACCOUNT_ID` で渡します。

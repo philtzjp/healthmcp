@@ -3,8 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "deploy": "wrangler deploy",
     "dev": "wrangler dev",
+    "ship": "node ../../scripts/require-ci.mjs && wrangler deploy",
     "test": "vp test"
   },
   "dependencies": {
