@@ -7,7 +7,7 @@
   "kv_namespaces": [
     {
       "binding": "OAUTH_KV",
-      "id": "REPLACE_WITH_YOUR_KV_NAMESPACE_ID",
+      "id": "20cbefb44019420dbf7eef77a3bd63ff",
     },
   ],
 }
