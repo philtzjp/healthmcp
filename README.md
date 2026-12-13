@@ -30,7 +30,7 @@ A self-hosted remote MCP server for Oura Ring API v2 with OAuth 2.1, ready for C
 
    - Create the KV namespace `OAUTH_KV` and put its `id` into `apps/cloudflare/wrangler.jsonc`.
    - In the GitHub Environment `cloudflare`, set the secrets `CLOUDFLARE_API_TOKEN`, `OURA_CLIENT_ID`, `OURA_CLIENT_SECRET` and `ALLOWED_OURA_EMAIL`, and the variable `CLOUDFLARE_ACCOUNT_ID`.
-   - Push to `main` or run the `deploy` workflow. The `ship` script in `apps/cloudflare` exits unless `GITHUB_ACTIONS=true` and `CLOUDFLARE_API_TOKEN` are set. It is named `ship` because pnpm 11 and later run a script named `deploy` instead of the built-in `pnpm deploy`; use `pnpm pm deploy` for the built-in.
+   - Run the `deploy` workflow manually with `workflow_dispatch` from `main`. It has no push or scheduled trigger. The `ship` script in `apps/cloudflare` exits unless `GITHUB_ACTIONS=true` and `CLOUDFLARE_API_TOKEN` are set. It is named `ship` because pnpm 11 and later run a script named `deploy` instead of the built-in `pnpm deploy`; use `pnpm pm deploy` for the built-in.
 
 3. Check that the Worker is running, then add `https://<your-domain>/mcp` as a custom connector in Claude (web, mobile, desktop, or Claude Code) with OAuth and Dynamic Client Registration enabled.
 
@@ -172,7 +172,7 @@ Licensed under the [MIT License](LICENSE) © Arata Ouchi.
 
    - KV ネームスペース `OAUTH_KV` を作り、その `id` を `apps/cloudflare/wrangler.jsonc` に設定します。
    - GitHub の Environment `cloudflare` に、シークレット `CLOUDFLARE_API_TOKEN`、`OURA_CLIENT_ID`、`OURA_CLIENT_SECRET`、`ALLOWED_OURA_EMAIL` と、変数 `CLOUDFLARE_ACCOUNT_ID` を設定します。
-   - `main` へ push するか、`deploy` ワークフローを手動で実行します。`apps/cloudflare` の `ship` スクリプトは、`GITHUB_ACTIONS=true` と `CLOUDFLARE_API_TOKEN` がなければ止まります。pnpm 11 以降は `deploy` という名前のスクリプトを組み込みの `pnpm deploy` より先に実行するため、名前を `ship` にしています。組み込みの `pnpm deploy` は `pnpm pm deploy` で呼びます。
+   - `main` から `deploy` ワークフローを `workflow_dispatch` で手動実行します。push や定期実行では動きません。`apps/cloudflare` の `ship` スクリプトは、`GITHUB_ACTIONS=true` と `CLOUDFLARE_API_TOKEN` がなければ止まります。pnpm 11 以降は `deploy` という名前のスクリプトを組み込みの `pnpm deploy` より先に実行するため、名前を `ship` にしています。組み込みの `pnpm deploy` は `pnpm pm deploy` で呼びます。
 
 3. ヘルスチェックを確認したら、Claude の Web 版、モバイル版、Desktop 版、または Claude Code のカスタムコネクタに `https://<あなたのドメイン>/mcp` を追加します。サインイン方法は OAuth、OAuth クライアントは自動登録のままで接続できます。
 

@@ -16,7 +16,7 @@ vp run skills
 
 ## デプロイ
 
-本番へのデプロイは GitHub Actions の `deploy` ワークフローと Environment `cloudflare` だけで行います。手元からのデプロイと、リモートへのマイグレーションは行いません。エージェントはデプロイしません。
+本番へのデプロイは GitHub Actions の `deploy` ワークフローと Environment `cloudflare` だけで行い、`workflow_dispatch` による手動実行だけで動かします。push や定期実行では動かしません。手元からのデプロイと、リモートへのマイグレーションは行いません。エージェントはデプロイしません。
 
 `apps/cloudflare` の `ship` スクリプトは、`GITHUB_ACTIONS=true` と `CLOUDFLARE_API_TOKEN` がなければ止まります。pnpm 11 以降は `deploy` という名前のスクリプトを組み込みの `pnpm deploy` より先に実行するため、`deploy` という名前のスクリプトは追加しません。組み込みの `pnpm deploy` は `pnpm pm deploy` で呼びます。
 
