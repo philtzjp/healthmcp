@@ -26,7 +26,7 @@ A self-hosted remote MCP server for Oura Ring API v2 with OAuth 2.1, ready for C
 ### Quick start
 
 1. Register an OAuth application in the [Oura Developer Portal](https://cloud.ouraring.com/oauth/applications). Add `https://<your-domain>/oauth/callback` as a Redirect URI, enable the scopes you want to read, and mark **Email** and **Personal** as Required.
-2. Deploy the Cloudflare Workers template through GitHub Actions. Production is never deployed from a local machine, and agents never deploy.
+2. Deploy the Cloudflare Workers template through GitHub Actions.
 
    - Create the KV namespace `OAUTH_KV` and put its `id` into `apps/cloudflare/wrangler.jsonc`.
    - In the GitHub Environment `cloudflare`, set the secrets `CLOUDFLARE_API_TOKEN`, `OURA_CLIENT_ID`, `OURA_CLIENT_SECRET` and `ALLOWED_OURA_EMAIL`, and the variable `CLOUDFLARE_ACCOUNT_ID`.
@@ -168,7 +168,7 @@ Licensed under the [MIT License](LICENSE) © Arata Ouchi.
 ### クイックスタート
 
 1. [Oura Developer Portal](https://cloud.ouraring.com/oauth/applications) で新しい OAuth アプリケーションを登録します。Redirect URI に `https://<あなたのドメイン>/oauth/callback` を追加し、読み取りたいスコープを有効にします。所有者チェックのため、Email と Personal は Required に設定してください。
-2. Cloudflare Workers 向けのテンプレートは GitHub Actions からデプロイします。本番へ手元からはデプロイせず、エージェントもデプロイしません。Vercel 向けの手順は下の「仕様」にあります。
+2. Cloudflare Workers 向けのテンプレートは GitHub Actions からデプロイします。Vercel 向けの手順は下の「仕様」にあります。
 
    - KV ネームスペース `OAUTH_KV` を作り、その `id` を `apps/cloudflare/wrangler.jsonc` に設定します。
    - GitHub の Environment `cloudflare` に、シークレット `CLOUDFLARE_API_TOKEN`、`OURA_CLIENT_ID`、`OURA_CLIENT_SECRET`、`ALLOWED_OURA_EMAIL` と、変数 `CLOUDFLARE_ACCOUNT_ID` を設定します。
