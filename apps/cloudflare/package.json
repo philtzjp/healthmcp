@@ -3,8 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "deploy:production": "startingpoint-require-ci && wrangler deploy",
     "dev": "wrangler dev",
-    "ship": "node ../../scripts/require-ci.mjs && wrangler deploy",
     "test": "vp test"
   },
   "dependencies": {
