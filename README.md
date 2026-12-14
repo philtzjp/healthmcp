@@ -39,7 +39,7 @@ pnpm --filter @healthmcp/cloudflare exec wrangler kv namespace create OAUTH_KV
 pnpm --filter @healthmcp/cloudflare exec wrangler secret put OURA_CLIENT_ID
 pnpm --filter @healthmcp/cloudflare exec wrangler secret put OURA_CLIENT_SECRET
 pnpm --filter @healthmcp/cloudflare exec wrangler secret put ALLOWED_OURA_EMAIL
-pnpm --filter @healthmcp/cloudflare run deploy
+pnpm --filter @healthmcp/cloudflare run deploy:production
 ```
 
 4. Check that the Worker is running, then add `https://<your-domain>/mcp` as a custom connector in Claude (web, mobile, desktop, or Claude Code) with OAuth and Dynamic Client Registration enabled.
@@ -191,7 +191,7 @@ pnpm --filter @healthmcp/cloudflare exec wrangler kv namespace create OAUTH_KV
 pnpm --filter @healthmcp/cloudflare exec wrangler secret put OURA_CLIENT_ID
 pnpm --filter @healthmcp/cloudflare exec wrangler secret put OURA_CLIENT_SECRET
 pnpm --filter @healthmcp/cloudflare exec wrangler secret put ALLOWED_OURA_EMAIL
-pnpm --filter @healthmcp/cloudflare run deploy
+pnpm --filter @healthmcp/cloudflare run deploy:production
 ```
 
 4. ヘルスチェックを確認したら、Claude の Web 版、モバイル版、Desktop 版、または Claude Code のカスタムコネクタに `https://<あなたのドメイン>/mcp` を追加します。サインイン方法は OAuth、OAuth クライアントは自動登録のままで接続できます。
