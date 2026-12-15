@@ -1,2 +1,8 @@
 category: typescript
 visibility: public
+exemptions:
+  - rule: wrangler-config
+    kind: other
+    reason: Worker healthmcp-oura は独自のドメインを持たず、MCP のクライアントが workers.dev の URL で接続するので workers_dev を外せない
+    expires: 2027-12-01
+    paths: [apps/cloudflare/wrangler.jsonc]

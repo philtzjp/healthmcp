@@ -1,9 +1,5 @@
-import {
-  buildOuraAuthorizeUrl,
-  exchangeOuraCode,
-  isAllowedOuraUser,
-  type OuraOAuthConfig,
-} from "../oura/oauth.ts";
+import { buildOuraAuthorizeUrl, exchangeOuraCode, isAllowedOuraUser } from "../oura/oauth.ts";
+import type { OuraOAuthConfig } from "../oura/oauth.ts";
 import type { OuraTokenSet } from "../oura/types.ts";
 import type { StateStore } from "../store.ts";
 import { randomToken, sha256Base64Url, timingSafeEqual } from "./crypto.ts";

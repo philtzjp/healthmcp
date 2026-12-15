@@ -1,4 +1,5 @@
-import { fetchOuraPersonalInfo, refreshOuraToken, type OuraOAuthConfig } from "./oauth.ts";
+import { fetchOuraPersonalInfo, refreshOuraToken } from "./oauth.ts";
+import type { OuraOAuthConfig } from "./oauth.ts";
 import type {
   DateRangeParams,
   DatetimeRangeParams,
